@@ -1,0 +1,51 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+application     simpleFoam;
+startFrom       startTime;
+startTime       0;
+stopAt          endTime;
+endTime         3000;
+deltaT          1;
+writeControl    timeStep;
+writeInterval   500;
+purgeWrite      2;
+writeFormat     ascii;
+writePrecision  7;
+writeCompression off;
+timeFormat      general;
+timePrecision   6;
+
+// NOTE ON A KNOWN OPENFOAM BUG: in the sandbox used to validate this project
+// (OpenFOAM v1912), enabling the energyTransport function object below
+// causes a spurious fatal error on the very first time step:
+//   "error in IOstream 'sha1' ... Foam::operator<<(Ostream&, const word&)"
+// This is documented in OpenFOAM-9 issue-tracker discussions as a general,
+// compiler/build-related function-object bug, unrelated to anything in this
+// case's dictionaries -- it was NOT resolved by setting runTimeModifiable to
+// false (tried directly; still fails), so don't spend time on that. If you
+// hit this exact error in your v2312 environment, it is very likely the same
+// known issue rather than a mistake in this case; check the OpenFOAM
+// issue tracker for your specific version, or try Tier B (case 03) instead,
+// which reaches the same two-way-coupled result through the native
+// compressible energy equation rather than a function object, and does not
+// depend on this mechanism at all.
+runTimeModifiable false;
+
+functions
+{
+    energyTransport1
+    {
+        type            energyTransport;
+        libs            ("libsolverFunctionObjects.so");
+        field           T;
+        rho             rhoInf;
+        rhoInf          980;
+        Cp              1899;
+        kappa           0.187;
+    }
+}

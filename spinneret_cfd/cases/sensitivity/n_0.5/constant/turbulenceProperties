@@ -1,0 +1,49 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      turbulenceProperties;
+}
+// generalizedNewtonian laminar model: this is what actually turns on
+// shear-rate-dependent viscosity for a laminar flow, for ANY momentum solver
+// (incompressible or compressible) from OpenFOAM v2012 onward (confirmed
+// against the v20-12 release notes -- see guideline Section 12 References).
+//
+// ** TESTING STATUS, please read **: this dictionary's SYNTAX (the 'model' /
+// 'viscosityModel' / '<Model>Coeffs' structure) is taken directly from
+// OpenFOAM's own documentation and the guideline. It could NOT be
+// live-tested in the sandbox used to validate the rest of this project,
+// because that sandbox runs OpenFOAM v1912 (Dec 2019) -- one year BEFORE
+// generalizedNewtonian was introduced. Deliberately trying it there confirms
+// this precisely: v1912's compiled laminarModel types are only
+// '(Maxwell Stokes)', with no generalizedNewtonian option at all, so this
+// isn't a version quirk to work around, it's simply absent pre-v2012.
+// Everything downstream of this file (the mesh, the BCs, the BirdCarreau
+// nu0/nuInf/k/n VALUES themselves) is the same physics already validated
+// via the older transportProperties-based route in case 04 -- only this
+// particular v2012+ syntax wrapper is unverified by direct execution here.
+// First thing to do in your real v2312 environment: run case 00, then this
+// case, and confirm it gets further than "Unknown laminarModel type" before
+// trusting anything downstream.
+//
+// The BirdCarreau recipe below regularizes the K=20, n=0.5 power law over
+// the shear-rate range this die actually operates in (~640-28,300 /s at the
+// analytical estimate; the CFD result found a local peak of ~40,000/s right
+// at the sharp corner, so nuInf is evaluated a bit past that as a safety
+// margin -- see guideline Section 3.2 and the tutorial README derivation).
+simulationType  laminar;
+
+laminar
+{
+    model               generalizedNewtonian;
+    viscosityModel      BirdCarreau;
+
+    BirdCarreauCoeffs
+    {
+        nu0             6.453628e-03;   // m2/s, zero-shear plateau (= K/rho * gammaFloor^(n-1))
+        nuInf           5.434935e-05;    // m2/s, infinite-shear plateau
+        k               0.1;        // s, = 1/gammaFloor (gammaFloor = 10 /s)
+        n               0.5;        // matches the fitted power-law index
+    }
+}

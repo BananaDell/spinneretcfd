@@ -1,0 +1,39 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volVectorField;
+    object      U;
+}
+dimensions      [0 1 -1 0 0 0 0];
+internalField   uniform (0 0 0.02);
+boundaryField
+{
+    inlet
+    {
+        // Uniform (plug) inlet profile from Q = 2.778e-10 m3/s over the full
+        // inlet circle area (pi * cone_entry_r^2 = pi * (8.824e-5)^2),
+        // NOT the wedge's fractional area -- U is a local, per-unit-area
+        // quantity so it is identical whether you model the full 360 deg
+        // circle or a thin wedge slice of it. See guideline Section 5.4 and
+        // the tutorial README for the full derivation (0.011356 m/s).
+        type            fixedValue;
+        value           uniform (0 0 0.011356);
+    }
+    outlet
+    {
+        type            zeroGradient;
+    }
+    wall
+    {
+        type            noSlip;
+    }
+    wedge_back
+    {
+        type            wedge;
+    }
+    wedge_front
+    {
+        type            wedge;
+    }
+}

@@ -1,0 +1,18 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvOptions;
+}
+// Adds viscous heating as a source in the energy equation. This is what
+// turns "T just gets carried along passively" into "T actually rises where
+// shear is high" (guideline Section 5.3 / execution-order step 8). The
+// 'fields (h);' entry is REQUIRED -- confirmed by trial in this sandbox; the
+// solver otherwise loads the fvOption but silently applies it to nothing.
+viscousDissipation1
+{
+    type            viscousDissipation;
+    selectionMode   all;
+    fields          (h);
+}

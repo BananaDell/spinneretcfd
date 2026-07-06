@@ -1,0 +1,43 @@
+#!/bin/bash
+# Allrun - 03_tierB_coupled_compressible
+#
+# Tier B: two-way coupled thermal-viscosity feedback via the native
+# compressible route (rhoSimpleFoam + rhoConst + WLF transport supplying
+# T-dependent mu, with generalizedNewtonian BirdCarreau supplying the
+# shear-rate-dependent shape on top of it).
+#
+# VALIDATE BEFORE TRUSTING (guideline Section 3.3's own instruction, and the
+# single most important step for this case): fix T uniform at some value
+# away from 333.15 K (e.g. 353.15 K) everywhere with no dissipation source,
+# let it run, and confirm the resulting 'nu' field matches
+#   nu(gammaDot) * 10^(-C1*(T-Tr)/(C2+(T-Tr)))
+# computed by hand at a few sample shear rates. A ready-made version of that
+# check is in ../../scripts/validate_thermal_shift.py.
+cd "$(dirname "$0")"
+set -e
+set -o pipefail
+if [ -z "$WM_PROJECT_DIR" ]; then
+    echo "ERROR: source your OpenFOAM environment first."; exit 1
+fi
+
+../../../scripts/prepareMesh.sh ../../../geometry/spinneret_sharp.msh
+
+PRIOR_CASE=../02_tierA_oneway_thermal
+LATEST=$(ls -d ${PRIOR_CASE}/[1-9]* 2>/dev/null | sort -n | tail -1)
+if [ -n "$LATEST" ]; then
+    echo "==> Initializing from Tier A's converged field"
+    cp ${LATEST}/U 0/U
+    cp ${LATEST}/p 0/p
+    cp ${LATEST}/T 0/T
+fi
+
+rhoSimpleFoam 2>&1 | tee log.rhoSimpleFoam
+
+echo
+echo "Done. Compare against Tier A (case 02) and Tier C (case 04):"
+echo "  - all three should agree closely on velocity/shear-rate fields"
+echo "    (viscosity feedback on this fluid is a small effect - guideline"
+echo "    Section 2.3 estimates only ~0.02 C bulk temperature rise)"
+echo "  - Tier B and Tier C's OUTLET temperature should be close to each"
+echo "    other and to Tier A's; if they disagree by more than a fraction of"
+echo "    a degree, something in one of the coupling mechanisms is wrong"

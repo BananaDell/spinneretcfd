@@ -1,0 +1,13 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      turbulenceProperties;
+}
+// Plain laminar -- the shear-thinning behaviour here comes from the
+// ArrheniusBirdCarreau transportModel above, NOT from generalizedNewtonian
+// (that mechanism is for the newer turbulenceProperties-based route used by
+// cases 00-03; Tier C uses simpleFoam's older, and in this sandbox more
+// thoroughly verified, transportProperties-based mechanism instead).
+simulationType  laminar;

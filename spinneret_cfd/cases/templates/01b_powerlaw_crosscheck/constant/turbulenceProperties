@@ -1,0 +1,52 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      turbulenceProperties;
+}
+//
+// ** TESTING STATUS, please read **: this dictionary's SYNTAX (the 'model' /
+// 'viscosityModel' / '<Model>Coeffs' structure) is taken directly from
+// OpenFOAM's own documentation and the guideline. It could NOT be
+// live-tested in the sandbox used to validate the rest of this project,
+// because that sandbox runs OpenFOAM v1912 (Dec 2019) -- one year BEFORE
+// generalizedNewtonian was introduced. Deliberately trying it there confirms
+// this precisely: v1912's compiled laminarModel types are only
+// '(Maxwell Stokes)', with no generalizedNewtonian option at all, so this
+// isn't a version quirk to work around, it's simply absent pre-v2012.
+// Everything downstream of this file (the mesh, the BCs, the underlying
+// rheology VALUES themselves) is the same physics already validated via the
+// older transportProperties-based route in case 04 -- only this particular
+// v2012+ syntax wrapper is unverified by direct execution here. First thing
+// to do in your real v2312 environment: run case 00, then this case, and
+// confirm it gets further than "Unknown laminarModel type" before trusting
+// anything downstream.
+// Cross-check case (guideline Section 3.2 / 9 item 3): the UNREGULARIZED
+// power law directly, K=20 Pa.s^n, n=0.5, instead of the BirdCarreau fit
+// that regularizes it at low shear rate. Compare shear rate / pressure drop
+// against case 01 over the region where both curves should agree closely
+// (roughly 640-40,000 /s, i.e. everywhere except right on the centreline
+// where shear rate -> 0 and the plain power law's viscosity -> infinity).
+//
+// NOTE: OpenFOAM's builtin "powerLaw" viscosity model takes KINEMATIC
+// consistency (nuMin/nuMax act as regularizing floor/ceiling, and k there
+// means something different to BirdCarreau's k -- it does NOT take K
+// directly). k_kinematic = K/rho = 20/980 = 0.020408 m2/s^n.
+simulationType  laminar;
+
+laminar
+{
+    model               generalizedNewtonian;
+    viscosityModel      powerLaw;
+
+    powerLawCoeffs
+    {
+        k               0.020408;   // m2/s^n = K/rho
+        n               0.5;
+        nuMin           5.4e-05;    // same floor/ceiling as the BirdCarreau
+        nuMax           6.45e-03;   // fit, so the two models are compared on
+                                    // equal footing rather than one being
+                                    // unbounded
+    }
+}

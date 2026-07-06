@@ -1,0 +1,58 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+solvers
+{
+    p
+    {
+        solver          GAMG;
+        tolerance       1e-8;
+        relTol          0.01;
+        smoother        GaussSeidel;
+    }
+    U
+    {
+        solver          smoothSolver;
+        smoother        symGaussSeidel;
+        tolerance       1e-9;
+        relTol          0.1;
+    }
+    T
+    {
+        solver          smoothSolver;
+        smoother        symGaussSeidel;
+        tolerance       1e-9;
+        relTol          0.1;
+    }
+}
+SIMPLE
+{
+    nNonOrthogonalCorrectors 1;
+    consistent      no;
+    residualControl
+    {
+        p               1e-6;
+        U               1e-7;
+        T               1e-7;
+    }
+}
+relaxationFactors
+{
+    fields
+    {
+        p               0.3;
+    }
+    equations
+    {
+        // Heavier than Tier A's incompressible-side equivalent would need,
+        // since this is a genuinely two-way coupled nonlinear problem
+        // (guideline Section 6.2/7.3). Drop further (U 0.3, T 0.5) if it
+        // diverges.
+        U               0.5;
+        T               0.6;
+    }
+}

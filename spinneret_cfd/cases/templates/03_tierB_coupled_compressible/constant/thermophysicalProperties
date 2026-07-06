@@ -1,0 +1,90 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      thermophysicalProperties;
+}
+// Tier B: two-way coupled, native-compressible route (guideline Section 3.3).
+//
+// IMPORTANT DEVIATION FROM THE GUIDELINE, VERIFIED IN THIS SANDBOX:
+// The guideline suggests 'transport polynomial' (or 'tabulated') paired with
+// 'equationOfState rhoConst' to get an independently-specifiable, T-dependent
+// mu(T) alongside a fixed kappa. Neither combination is a registered
+// fluidThermo type in the OpenFOAM build tested here (confirmed by
+// deliberately triggering OpenFOAM's own "Unknown fluidThermo type" error
+// and inspecting its list of the 173 combinations that DO exist) -- 'rhoConst'
+// only pairs with 'const' or 'WLF' transport. This may or may not differ in
+# v2312; see the tutorial README for the exact one-line check to run first in
+// your real environment.
+//
+// WLF (Williams-Landel-Ferry) IS a registered rhoConst combination, and is
+// actually the more physically apt tool anyway -- it's the standard
+// temperature-shift model for polymer melts/solutions in industry CFD
+// (the guideline itself names "Cross-WLF" as the standard analogy in
+// Section 3.3). Used here as a locally-linearized stand-in for the Ea-based
+// Arrhenius shift the rest of this guideline is built around -- see the
+// derivation in the tutorial README. Requires eConst/sensibleInternalEnergy
+// rather than hConst/sensibleEnthalpy (a WLFTransport class constraint,
+// confirmed by trial).
+//
+// TESTING STATUS: this thermoType block (WLF + eConst + rhoConst +
+// sensibleInternalEnergy, including the exact mu0/Tr/C1/C2/Pr keyword names)
+// WAS run end-to-end with rhoSimpleFoam in the validation sandbox and
+// reached a converged solution -- but that test used plain laminar Stokes
+// flow (no generalizedNewtonian), because generalizedNewtonian itself isn't
+// available pre-v2012 there (see turbulenceProperties in this case for the
+// full explanation). So: the thermo/energy machinery below is validated:
+// the shear-thinning shape function on top of it (turbulenceProperties) is
+// not, and the COMBINATION of the two together - the actual point of Tier B
+// - could not be tested as a whole in this sandbox.
+thermoType
+{
+    type            heRhoThermo;
+    mixture         pureMixture;
+    transport       WLF;
+    thermo          eConst;
+    equationOfState rhoConst;
+    specie          specie;
+    energy          sensibleInternalEnergy;
+}
+mixture
+{
+    specie
+    {
+        molWeight   100;
+    }
+    equationOfState
+    {
+        rho         980;
+    }
+    thermodynamics
+    {
+        Cv          1899;        // treating Cp~=Cv, an excellent approximation
+        Hf          0;           // for a near-incompressible liquid
+    }
+    transport
+    {
+        // WLF shift factor: log10(aT) = -C1*(T-Tr)/(C2+(T-Tr)); aT multiplies
+        // the reference viscosity mu0 (itself evaluated at Tr). mu0 here is
+        // only the THERMO reference value used for the T-shift and for
+        // kappa -- generalizedNewtonian (below, via turbulenceProperties)
+        // still supplies the actual shear-rate-dependent SHAPE on top of it,
+        // exactly per the guideline's own description of this mechanism.
+        mu0         6.321e-3;    // Pa.s, BirdCarreau nu0 * rho, evaluated at Tr
+        Tr          333.15;      // K, 60 C - the reference temperature at
+                                  // which mu0/nu0/nuInf were all evaluated
+        C1          1.17662;     // dimensionless; derived to match a linearized
+        C2          100.0;       // K ;  Ea = 25 kJ/mol Arrhenius slope at Tr
+                                  // (see tutorial README derivation). Re-derive
+                                  // both for the Ea = 10 / 50 kJ/mol sweep cases.
+        Pr          64.16;       // back-solved so kappa = Cp*mu0/Pr = 0.187
+                                  // W/m.K at T=Tr (1899*6.321e-3/64.16=0.187).
+                                  // NOTE: kappa will drift slightly off 0.187
+                                  // away from Tr since Pr is fixed while mu0
+                                  // is T-shifted -- given the guideline's own
+                                  // ~0.02 C bulk dT estimate this drift is
+                                  // utterly negligible, but it's a real
+                                  // approximation worth knowing about.
+    }
+}

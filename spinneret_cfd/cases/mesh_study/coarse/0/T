@@ -1,0 +1,36 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      T;
+}
+dimensions      [0 0 0 1 0 0 0];
+internalField   uniform 333.15;
+boundaryField
+{
+    inlet
+    {
+        type            fixedValue;
+        value           uniform 333.15;
+    }
+    outlet
+    {
+        type            zeroGradient;
+    }
+    wall
+    {
+        // Adiabatic (insulated) wall -- zeroGradient, NOT fixedValue.
+        // fixedValue here would silently impose an isothermal wall instead
+        // (guideline Section 5.4 / 8.3).
+        type            zeroGradient;
+    }
+    wedge_back
+    {
+        type            wedge;
+    }
+    wedge_front
+    {
+        type            wedge;
+    }
+}

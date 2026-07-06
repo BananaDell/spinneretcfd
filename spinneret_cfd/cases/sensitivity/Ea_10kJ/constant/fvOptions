@@ -1,0 +1,18 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvOptions;
+}
+// Confirmed by trial: 'fields (T);' is REQUIRED, and the source applies to
+// whichever field name the energyTransport function object below is
+// managing (T in this case).
+viscousDissipation1
+{
+    type            viscousDissipation;
+    selectionMode   all;
+    fields          (T);
+    rho             rhoInf;
+    rhoInf          980;
+}

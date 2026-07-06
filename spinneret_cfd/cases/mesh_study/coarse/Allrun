@@ -1,0 +1,38 @@
+#!/bin/bash
+# Allrun - 01_birdcarreau_isothermal
+# Continuation step: same mesh/BCs as case 00, but with the real n=0.5
+# BirdCarreau shear-thinning viscosity switched on (guideline execution-order
+# step 4). Starts from case 00's converged field as the initial guess if
+# present, which is exactly the continuation strategy Section 7.2 recommends.
+cd "$(dirname "$0")"
+set -e
+set -o pipefail
+if [ -z "$WM_PROJECT_DIR" ]; then
+    echo "ERROR: source your OpenFOAM environment first."; exit 1
+fi
+
+../../../scripts/prepareMesh.sh ../../../geometry/spinneret_sharp_coarse.msh
+
+NEWTONIAN_CASE=../../templates/00_newtonian_baseline
+LATEST=$(ls -d ${NEWTONIAN_CASE}/[1-9]* 2>/dev/null | sort -n | tail -1)
+if [ -n "$LATEST" ]; then
+    T=$(basename $LATEST)
+    echo "==> Initializing from case 00's converged field at t=$T"
+    cp ${LATEST}/U 0/U
+    cp ${LATEST}/p 0/p
+    cp ${LATEST}/T 0/T 2>/dev/null || true
+else
+    echo "==> No converged case 00 found - starting cold. If this fails to"
+    echo "    converge, run case 00 first, or use the continuation ladder in"
+    echo "    the guideline Section 7.2 (n = 1 -> 0.8 -> 0.65 -> 0.5)."
+fi
+
+rhoSimpleFoam 2>&1 | tee log.rhoSimpleFoam
+
+echo
+echo "Done. Cross-check against the analytical estimates (guideline Section 2.3):"
+echo "  - capillary wall shear rate (away from the corner) ~ 28,300 /s"
+echo "  - total pressure drop ~ 0.41 bar (expect somewhat higher due to real"
+echo "    entrance/corner effects -- this sandbox's own test run of this exact"
+echo "    setup found ~0.53 bar and a corner peak shear rate of ~39,800 /s;"
+echo "    see the tutorial README Validation section)"

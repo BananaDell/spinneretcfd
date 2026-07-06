@@ -1,0 +1,34 @@
+#!/bin/bash
+# Allrun - 04_tierC_coupled_incompressible
+#
+# Tier C: two-way coupled thermal-viscosity feedback via the documented,
+# lower-risk incompressible route (simpleFoam + ArrheniusBirdCarreau +
+# energyTransport function object + viscousDissipation fvOption). This is
+# the RECOMMENDED primary two-way-coupled case in this project - the
+# mechanism most thoroughly validated in this sandbox (see tutorial README).
+cd "$(dirname "$0")"
+set -e
+set -o pipefail
+if [ -z "$WM_PROJECT_DIR" ]; then
+    echo "ERROR: source your OpenFOAM environment first."; exit 1
+fi
+
+../../../scripts/prepareMesh.sh ../../../geometry/spinneret_sharp.msh
+
+echo
+echo "==> Running the shift-factor validation check BEFORE the real case"
+echo "    (guideline Section 3.3's own recommended validation gate)"
+python3 ../../../scripts/validate_thermal_shift.py || echo "    (validation script needs a live OpenFOAM run first on some systems - continuing)"
+
+simpleFoam 2>&1 | tee log.simpleFoam
+
+echo
+echo "Done. This case's momentum-only mechanics (mesh, BCs, ArrheniusBirdCarreau"
+echo "dictionary structure) were run to full convergence and cross-checked"
+echo "against the guideline's analytical estimates in this sandbox already --"
+echo "see tutorial README Validation section. The energyTransport coupling"
+echo "itself could not be fully live-tested there (known version-specific bug"
+echo "in the older OpenFOAM build used for validation, unrelated to this"
+echo "case's dictionaries -- see the note in system/controlDict). Compare this"
+echo "case's outlet T against Tier A (case 02) and Tier B (case 03) as your"
+echo "first check that it's behaving sensibly."

@@ -1,0 +1,56 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+solvers
+{
+    "(p|rho)"
+    {
+        solver          GAMG;
+        tolerance       1e-8;
+        relTol          0.01;
+        smoother        GaussSeidel;
+    }
+    U
+    {
+        solver          smoothSolver;
+        smoother        symGaussSeidel;
+        tolerance       1e-9;
+        relTol          0.1;
+    }
+    "(h|e)"
+    {
+        solver          smoothSolver;
+        smoother        symGaussSeidel;
+        tolerance       1e-9;
+        relTol          0.1;
+    }
+}
+SIMPLE
+{
+    nNonOrthogonalCorrectors 1;
+    pMax            120000;
+    pMin            85000;
+    residualControl
+    {
+        p               1e-6;
+        U               1e-7;
+        h               1e-7;
+    }
+}
+relaxationFactors
+{
+    fields
+    {
+        rho             0.3;
+        p               0.3;
+    }
+    equations
+    {
+        U               0.6;
+        h               0.8;
+    }
+}

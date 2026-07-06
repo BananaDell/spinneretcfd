@@ -1,0 +1,38 @@
+#!/bin/bash
+# Allrun - 02_tierA_oneway_thermal
+# Tier A: isothermal rheology (BirdCarreau fixed at 60C) + one-way thermal
+# output. Solves momentum exactly as case 01, then reports how hot the melt
+# gets from viscous dissipation, WITHOUT feeding that heat back into the
+# viscosity (guideline Section 3.3 / execution-order step 8). This is the
+# control case for Tier B/C: if their converged T fields look wildly
+# different from this one, that is itself a signal something is off in the
+# coupling, not just in the coupled cases.
+cd "$(dirname "$0")"
+set -e
+set -o pipefail
+if [ -z "$WM_PROJECT_DIR" ]; then
+    echo "ERROR: source your OpenFOAM environment first."; exit 1
+fi
+
+../../../scripts/prepareMesh.sh ../../../geometry/spinneret_sharp.msh
+
+PRIOR_CASE=../01_birdcarreau_isothermal
+LATEST=$(ls -d ${PRIOR_CASE}/[1-9]* 2>/dev/null | sort -n | tail -1)
+if [ -n "$LATEST" ]; then
+    echo "==> Initializing from case 01's converged field"
+    cp ${LATEST}/U 0/U
+    cp ${LATEST}/p 0/p
+fi
+
+rhoSimpleFoam 2>&1 | tee log.rhoSimpleFoam
+
+echo
+echo "Done. Check the bulk temperature rise at the outlet:"
+echo "  - guideline analytical estimate: only ~0.02 C rise (Section 2.3) --"
+echo "    residence time (0.35 ms) is far shorter than the radial conduction"
+echo "    time (6.22 ms), so heat barely has time to move, but check the"
+echo "    OUTLET area-average T anyway, since local hot spots (right at the"
+echo "    high-shear corner) can be well above the bulk-average number."
+echo "  - Section 9 item 5: global energy balance check --"
+echo "    rho*Cp*(Tout-Tin) should roughly match (dP - dKE)/ (mass flow),"
+echo "    dKE = 0.5*rho*(Vout^2-Vin^2) ~ 10 Pa (negligible but worth computing)."

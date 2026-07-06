@@ -1,0 +1,57 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      thermophysicalProperties;
+}
+// Newtonian baseline: constant viscosity, so 'const' transport (which derives
+// kappa = Cp*mu/Pr) is fine here -- mu is spatially uniform, so kappa comes
+// out spatially uniform too. This stops being appropriate the moment a
+// shear-rate-dependent viscosity model is switched on (case 02 onward),
+// which is exactly why the guideline calls for a transport model where mu
+// and kappa are set independently once generalizedNewtonian is active.
+//
+// rhoConst is the standard trick for representing an incompressible liquid
+// inside OpenFOAM's compressible solver framework (rhoSimpleFoam carries a
+// full energy equation; plain simpleFoam does not - see Tier C for the
+// incompressible-native alternative).
+thermoType
+{
+    type            heRhoThermo;
+    mixture         pureMixture;
+    transport       const;
+    thermo          hConst;
+    equationOfState rhoConst;
+    specie          specie;
+    energy          sensibleEnthalpy;
+}
+mixture
+{
+    specie
+    {
+        molWeight   100;        // not physically meaningful for a liquid via
+                                 // rhoConst; required by the specie dict, unused
+                                 // by anything you'll look at in the results.
+    }
+    equationOfState
+    {
+        rho         980;        // pinned density, kg/m3 (Section 2.2)
+    }
+    thermodynamics
+    {
+        Cp          1899;       // J/kg.K (Section 2.2)
+        Hf          0;
+    }
+    transport
+    {
+        mu          6.321e-3;   // Pa.s -- BirdCarreau nu0 (6.45e-3 m2/s) * rho
+                                 // (980 kg/m3): the Newtonian-equivalent dynamic
+                                 // viscosity used ONLY for this baseline case.
+        Pr          64.16;      // back-solved so kappa = Cp*mu/Pr = 0.187 W/m.K
+                                 // exactly (1899*6.321e-3/64.16 = 0.187). This
+                                 // Pr has no independent physical meaning -- see
+                                 // guideline Section 5.1 on why 'const' transport
+                                 // is NOT used once generalizedNewtonian is active.
+    }
+}

@@ -1,0 +1,62 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+solvers
+{
+    "(p|rho)"
+    {
+        solver          GAMG;
+        tolerance       1e-8;
+        relTol          0.01;
+        smoother        GaussSeidel;
+    }
+    U
+    {
+        solver          smoothSolver;
+        smoother        symGaussSeidel;
+        tolerance       1e-9;
+        relTol          0.1;
+    }
+    "(h|e)"
+    {
+        solver          smoothSolver;
+        smoother        symGaussSeidel;
+        tolerance       1e-9;
+        relTol          0.1;
+    }
+}
+SIMPLE
+{
+    nNonOrthogonalCorrectors 1;
+    pMax            120000;
+    pMin            85000;
+    residualControl
+    {
+        p               1e-6;
+        U               1e-7;
+        e               1e-7;
+    }
+}
+relaxationFactors
+{
+    fields
+    {
+        rho             0.3;
+        p               0.3;
+    }
+    equations
+    {
+        // Lower than Tier A's 0.6/0.8: this is now a genuinely two-way
+        // coupled nonlinear problem (T changes mu changes U changes
+        // dissipation changes T...), so it needs heavier under-relaxation
+        // to stay stable (guideline Section 6.2 / 7.3). If it still
+        // diverges, drop these further (e.g. U 0.3, e 0.5) before
+        // suspecting anything else.
+        U               0.4;
+        e               0.5;
+    }
+}

@@ -1,0 +1,36 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      p;
+}
+dimensions      [1 -1 -2 0 0 0 0];
+internalField   uniform 101325;
+boundaryField
+{
+    inlet
+    {
+        type            zeroGradient;
+    }
+    outlet
+    {
+        // Absolute pressure; 101325 Pa (1 atm) chosen as a convenient
+        // reference -- only the DROP across the domain is physically
+        // meaningful for this problem, not the absolute level.
+        type            fixedValue;
+        value           uniform 101325;
+    }
+    wall
+    {
+        type            zeroGradient;
+    }
+    wedge_back
+    {
+        type            wedge;
+    }
+    wedge_front
+    {
+        type            wedge;
+    }
+}

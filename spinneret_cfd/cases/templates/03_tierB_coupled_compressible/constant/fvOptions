@@ -1,0 +1,15 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvOptions;
+}
+viscousDissipation1
+{
+    type            viscousDissipation;
+    selectionMode   all;
+    fields          (e);        // NOTE: (e), not (h) -- this case solves the
+                                 // sensibleInternalEnergy variable, per the
+                                 // WLFTransport constraint above.
+}

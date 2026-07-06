@@ -1,0 +1,25 @@
+#!/bin/bash
+# Allrun - 00_newtonian_baseline
+# Newtonian (constant-viscosity) sanity check: confirms the mesh, BCs, and
+# solver architecture all behave sensibly before any shear-thinning rheology
+# is introduced (guideline execution-order step 3).
+cd "$(dirname "$0")"
+set -e
+set -o pipefail
+
+if [ -z "$WM_PROJECT_DIR" ]; then
+    echo "ERROR: source your OpenFOAM environment first (e.g. 'source \$FOAM_ETC/bashrc')."
+    exit 1
+fi
+
+../../../scripts/prepareMesh.sh ../../../geometry/spinneret_sharp.msh
+
+rhoSimpleFoam 2>&1 | tee log.rhoSimpleFoam
+
+echo
+echo "Done. Quick checks:"
+echo "  - tail log.rhoSimpleFoam and confirm residuals for p, U, h have dropped"
+echo "    several orders of magnitude and SIMPLE reports convergence."
+echo "  - Mean outlet velocity should be close to 0.1415 m/s (14.15 cm/s,"
+echo "    guideline Section 2.3) -- check with:"
+echo "      postProcess -func \"surfaceFieldValue(name=outlet,operation=areaAverage,fields=(U))\" -latestTime"

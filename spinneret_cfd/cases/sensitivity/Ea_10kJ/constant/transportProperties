@@ -1,0 +1,73 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      transportProperties;
+}
+// Tier C: two-way coupled thermal-viscosity feedback via the incompressible-
+// native route (simpleFoam + ArrheniusBirdCarreau + the energyTransport
+// function object below). This is the guideline's documented, lower-risk
+// fallback (Section 3.3) -- and the path most thoroughly validated in this
+// sandbox: this exact dictionary structure (top-level nu/alpha/Talpha, with
+// nu0/nuInf/k/n nested under BirdCarreauCoeffs -- NOT
+// ArrheniusBirdCarreauCoeffs, which fails) was confirmed by direct trial,
+// and the momentum solve was run to convergence and cross-checked against
+// the guideline's analytical estimates (see tutorial README Validation
+// section).
+transportModel  ArrheniusBirdCarreau;
+
+nu              [0 2 -1 0 0 0 0] 6.45e-03;   // fallback value; unused once
+                                              // ArrheniusBirdCarreau is
+                                              // actually selected, but some
+                                              // OpenFOAM machinery still reads
+                                              // a bare 'nu' entry, so keep it.
+
+alpha           [0 0 0 -1 0 0 0] 0.010837;   // 1/K -- NOTE the dimension is
+                                              // 1/K, confirmed by OpenFOAM's
+                                              // own runtime dimension check
+                                              // (it rejects a value given in
+                                              // K). Dimensionally this rules
+                                              // out the textbook reciprocal
+                                              // Arrhenius form exp[Ea/R*(1/T
+                                              // -1/Talpha)] (which would need
+                                              // alpha in units of K), leaving
+                                              // a form linear in (T-Talpha) --
+                                              // i.e. shift = exp[-alpha*(T-
+                                              // Talpha)] -- as the only
+                                              // dimensionally consistent
+                                              // simple option. alpha here is
+                                              // therefore the LINEARIZED
+                                              // Arrhenius slope at Talpha:
+                                              //   alpha = Ea/(R*Talpha^2)
+                                              // For Ea=25 kJ/mol, R=8.314,
+                                              // Talpha=333.15 K: 0.027093 /K.
+                                              // Re-derive for the Ea=10/50
+                                              // kJ/mol sweep cases the same
+                                              // way (0.010837 / 0.054185).
+                                              //
+                                              // ** IMPORTANT CAVEAT **: the
+                                              // DIMENSION was confirmed live
+                                              // in this sandbox; the actual
+                                              // numeric SHIFT BEHAVIOUR could
+                                              // not be, because driving a
+                                              // real (non-Talpha) T field
+                                              // requires the energyTransport
+                                              // function object below, which
+                                              // hit a known, version-specific
+                                              // OpenFOAM bug in this sandbox
+                                              // (unrelated to this dictionary
+                                              // -- see tutorial README). Run
+                                              // scripts/validate_thermal_shift.py
+                                              // in your real v2312 environment
+                                              // BEFORE trusting this value.
+
+Talpha          [0 0 0 1 0 0 0] 333.15;      // K, reference temperature (60 C)
+
+BirdCarreauCoeffs
+{
+    nu0         [0 2 -1 0 0 0 0] 6.45e-03;
+    nuInf       [0 2 -1 0 0 0 0] 5.4e-05;
+    k           [0 0 1 0 0 0 0] 0.1;
+    n           [0 0 0 0 0 0 0] 0.5;
+}
